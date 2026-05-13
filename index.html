@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>EBeam Center Helper</title>
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#111827;
+    --muted:#6b7280;
+    --line:#d9dee8;
+    --accent:#2563eb;
+    --accentSoft:#eaf2ff;
+    --active:#fff6d6;
+    --activeLine:#f3c33c;
+    --filled:#eef6ff;
+    --result:#f8fafc;
+    --ready:#dcfce7;
+    --readyLine:#86efac;
+    --readyInk:#14532d;
+    --danger:#dc2626;
+    --key:#f8fafc;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;width:100%;height:100%;overflow:hidden;
+    background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  body{display:flex;justify-content:center;}
+  .app{
+    width:100%;max-width:560px;height:100dvh;
+    display:grid;grid-template-rows:auto auto 1fr auto;
+    gap:6px;padding:7px;
+  }
+
+  .header{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:2px 2px 0;
+  }
+  h1{font-size:20px;line-height:1;margin:0;font-weight:950;letter-spacing:-.035em;}
+  .cycle{
+    min-width:74px;text-align:center;
+    font-size:23px;font-weight:950;color:#fff;background:var(--accent);
+    border-radius:15px;padding:7px 10px;line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+
+
+  .markers{
+    display:grid;grid-template-columns:1fr 1fr;gap:7px;min-height:0;
+  }
+  .markerCard,.resultCard{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:9px;box-shadow:0 2px 11px rgba(15,23,42,.06);
+    min-width:0;
+  }
+  .cardHead{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:8px;}
+  .cardTitle{font-size:16px;font-weight:950;letter-spacing:-.03em;white-space:nowrap;}
+  .cardSub{font-size:12px;color:var(--muted);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .valueGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .inputCell{
+    min-width:0;border:1px solid var(--line);border-radius:13px;background:#fbfcff;
+    padding:7px 13px 7px 10px;transition:background .15s,border-color .15s,box-shadow .15s;
+    overflow:hidden;
+  }
+  .inputCell.active{
+    background:var(--active);border-color:var(--activeLine);
+    box-shadow:0 0 0 2px rgba(243,195,60,.24);
+  }
+  .inputCell.filled{background:var(--filled);border-color:#bfdbfe;}
+  .cellLabel{font-size:13px;color:var(--muted);font-weight:900;margin-bottom:2px;}
+  .cellValue{
+    font-size:clamp(24px,7.1vw,31px);font-weight:950;letter-spacing:-.065em;font-variant-numeric:tabular-nums;
+    min-height:36px;line-height:1;display:flex;align-items:center;justify-content:flex-end;
+    white-space:nowrap;overflow:visible;max-width:100%;
+    padding:0 3px 0 3px;
+    transform:scaleX(.86);
+    transform-origin:right center;
+  }
+
+  .resultSection{
+    display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:start;min-height:0;
+  }
+  .resultCard{padding:9px;}
+  
+  
+  .resultTitle{font-size:16px;font-weight:950;letter-spacing:-.03em;white-space:nowrap;}
+  .resultSub{font-size:12px;color:var(--muted);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .resultGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;}
+  .resultCell{
+    border:1px solid var(--line);background:var(--result);border-radius:13px;
+    padding:6px 13px 7px 10px;min-width:0;
+    transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+    overflow:hidden;
+  }
+  .resultCell.available{background:var(--accentSoft);border-color:#bfdbfe;}
+  .resultCell.ready{
+    background:var(--ready);border-color:var(--readyLine);color:var(--readyInk);
+    box-shadow:0 0 0 2px rgba(134,239,172,.28), inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+  .resultMeta{
+    display:flex;align-items:center;justify-content:flex-start;gap:4px;
+    margin-bottom:2px;
+  }
+  .axis{font-size:13px;color:var(--muted);font-weight:950;}
+  .resultValue{
+    text-align:right;font-size:clamp(24px,7.1vw,31px);font-weight:950;letter-spacing:-.065em;
+    font-variant-numeric:tabular-nums;min-height:36px;line-height:1;display:flex;align-items:center;justify-content:flex-end;
+    white-space:nowrap;overflow:visible;max-width:100%;
+    padding:0 3px 0 3px;
+    transform:scaleX(.86);
+    transform-origin:right center;
+  }
+  .resultValue.longNumber{
+    font-size:clamp(20px,6.0vw,25px);letter-spacing:-.075em;
+    transform:scaleX(.84);
+  }
+
+  .displayPanel{
+    background:var(--card);border:1px solid var(--line);border-radius:15px;
+    padding:8px;box-shadow:0 -1px 12px rgba(15,23,42,.075);
+  }
+  .displayRow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch;}
+  .display{
+    height:46px;border:1.5px solid var(--line);background:#fff;border-radius:14px;
+    display:flex;align-items:center;justify-content:flex-end;
+    padding:0 20px 0 16px;font-size:27px;font-weight:950;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;overflow:hidden;
+  }
+  .display.placeholder{color:#c4c9d4;}
+  .deleteTop{
+    min-width:78px;border:1px solid #fed7aa;border-radius:14px;background:#fff7ed;color:#9a3412;
+    font-size:15px;font-weight:950;
+  }
+  .error{height:14px;font-size:11px;color:var(--danger);font-weight:800;margin-top:3px;}
+
+  .keypad{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px;
+  }
+  button{cursor:pointer;-webkit-user-select:none;user-select:none;}
+  button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.25);}
+  .keypad button{
+    border:1px solid var(--line);border-radius:14px;background:var(--key);color:var(--ink);
+    min-height:58px;font-size:23px;font-weight:950;
+    transition:transform .06s ease, background .06s ease, border-color .06s ease, box-shadow .06s ease;
+    box-shadow:0 1px 2px rgba(15,23,42,.06);
+    touch-action:manipulation;
+  }
+  .keypad button:active:not(:disabled),
+  .keypad button.pressed:not(:disabled){
+    transform:scale(.955);
+    background:#dbeafe;
+    border-color:#93c5fd;
+    box-shadow:inset 0 3px 8px rgba(30,64,175,.18);
+  }
+  
+  .keypad .minus{background:#f1f5f9;}
+  .keypad .minus:active:not(:disabled),
+  .keypad .minus.pressed:not(:disabled){
+    background:#e2e8f0;
+    border-color:#94a3b8;
+  }
+  .keypad .enter{background:var(--accent);color:#fff;border-color:var(--accent);grid-row:span 3;}
+  .keypad .enter:active:not(:disabled),
+  .keypad .enter.pressed:not(:disabled){
+    background:#1d4ed8;
+    border-color:#1d4ed8;
+    box-shadow:inset 0 4px 10px rgba(15,23,42,.28);
+  }
+  .nextBtn{
+    width:100%;min-height:42px;margin-top:6px;border:1px solid #c7d2fe;border-radius:14px;
+    background:#eef2ff;color:#1e3a8a;font-size:16px;font-weight:950;
+  }
+  .nextBtn:disabled{opacity:.42;}
+
+  @media (max-height:760px){
+    .app{padding:5px;gap:4px}
+    
+    .markerCard,.resultCard{padding:7px;border-radius:13px}
+    .cardHead{margin-bottom:5px}
+    .cardTitle{font-size:14px}.cardSub,.resultSub{font-size:10.5px}
+    .inputCell{padding:6px 10px;border-radius:11px}
+    .cellValue{min-height:32px}
+    .resultCell{padding:5px 10px;border-radius:11px}
+    .resultValue{min-height:32px}
+    .displayPanel{padding:6px}.display{height:39px;font-size:22px}
+    .keypad{gap:5px}.keypad button{min-height:48px}
+    .nextBtn{min-height:33px;margin-top:5px}
+    .error{height:11px;font-size:10px}
+    
+  }
+  @media (max-width:380px){
+    h1{font-size:17px}.cycle{font-size:20px;min-width:64px}
+    .stepTitle{font-size:13.5px}
+    .cycleReset{font-size:11px;padding:0 7px}
+    .resultTitle{font-size:13.5px}
+    .resultValue{}
+    .removedTrigger{font-size:8.5px;padding:2px 4px}
+  }
+</style>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#2563EB" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="EBeam Helper" />
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <h1>EBeam Center Helper</h1>
+    <div class="cycle" id="cycleLabel">1(A)</div>
+  </header>
+
+
+  <section class="markers">
+    <div class="markerCard">
+      <div class="cardHead">
+        <div>
+          <div class="cardTitle">좌하단 마커 실측점</div>
+          <div class="cardSub">좌하단 좌표</div>
+        </div>
+        
+      </div>
+      <div class="valueGrid">
+        <div class="inputCell" id="boxA">
+          <div class="cellLabel">X</div>
+          <div class="cellValue" id="aVal">—</div>
+        </div>
+        <div class="inputCell" id="boxB">
+          <div class="cellLabel">Y</div>
+          <div class="cellValue" id="bVal">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="markerCard">
+      <div class="cardHead">
+        <div>
+          <div class="cardTitle">우상단 마커 실측점</div>
+          <div class="cardSub">우상단 좌표</div>
+        </div>
+        
+      </div>
+      <div class="valueGrid">
+        <div class="inputCell" id="boxC">
+          <div class="cellLabel">X</div>
+          <div class="cellValue" id="cVal">—</div>
+        </div>
+        <div class="inputCell" id="boxD">
+          <div class="cellLabel">Y</div>
+          <div class="cellValue" id="dVal">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="resultSection">
+    <div class="resultCard stage1">
+      <div>
+        <div class="resultTitle">우상단 마커 위치</div>
+        <div class="resultSub">좌하단 마커 실측 기준 -0.350</div>
+      </div>
+      <div class="resultGrid">
+        <div class="resultCell" id="moveXCell">
+          <div class="resultMeta"><span class="axis">X</span></div>
+          <div class="resultValue" id="moveX">—</div>
+        </div>
+        <div class="resultCell" id="moveYCell">
+          <div class="resultMeta"><span class="axis">Y</span></div>
+          <div class="resultValue" id="moveY">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="resultCard stage2">
+      <div>
+        <div class="resultTitle">최종 중심</div>
+        <div class="resultSub">두 마커 실측점 좌표 평균</div>
+      </div>
+      <div class="resultGrid">
+        <div class="resultCell" id="centerXCell">
+          <div class="resultMeta"><span class="axis">X</span></div>
+          <div class="resultValue" id="centerX">—</div>
+        </div>
+        <div class="resultCell" id="centerYCell">
+          <div class="resultMeta"><span class="axis">Y</span></div>
+          <div class="resultValue" id="centerY">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="displayPanel">
+    <div class="displayRow">
+      <div class="display placeholder" id="numDisplay">입력값</div>
+      <button class="deleteTop" onclick="backspace()">지우기</button>
+    </div>
+    <div class="error" id="errorText"></div>
+
+    <div class="keypad" aria-label="numeric keypad">
+      <button onclick="appendKey('7')">7</button>
+      <button onclick="appendKey('8')">8</button>
+      <button onclick="appendKey('9')">9</button>
+      <button onclick="clearInput()">C</button>
+
+      <button onclick="appendKey('4')">4</button>
+      <button onclick="appendKey('5')">5</button>
+      <button onclick="appendKey('6')">6</button>
+      <button class="enter" onclick="submitValue()">Enter</button>
+
+      <button onclick="appendKey('1')">1</button>
+      <button onclick="appendKey('2')">2</button>
+      <button onclick="appendKey('3')">3</button>
+
+      <button class="minus" onclick="toggleSign()">−</button>
+      <button onclick="appendKey('0')">0</button>
+      <button onclick="appendKey('.')">.</button>
+    </div>
+    <button class="nextBtn" id="nextBtn" onclick="nextCycle()" disabled>다음 사이클</button>
+  </footer>
+</div>
+
+<script>
+const OFFSET = -0.350;
+const steps = [
+  {key:'A', desc:'좌하단 마커 실측점 X'},
+  {key:'B', desc:'좌하단 마커 실측점 Y'},
+  {key:'C', desc:'우상단 마커 실측점 X'},
+  {key:'D', desc:'우상단 마커 실측점 Y'}
+];
+
+let cycle = 1;
+let stepIndex = 0;
+let vals = {A:null, B:null, C:null, D:null};
+let inputText = '';
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number.isFinite(n) ? n.toFixed(3) : '—';
+
+function cycleLetter(n){
+  const letters = ['A', 'B', 'C', 'D'];
+  return letters[(n - 1) % 4];
+}
+function cycleGroup(n){
+  return Math.floor((n - 1) / 4) + 1;
+}
+function cycleLabel(){
+  return `${cycleGroup(cycle)}(${cycleLetter(cycle)})`;
+}
+
+function formatDigitsOnlyValue(digits, negative){
+  if(!digits) return negative ? '-' : '';
+  digits = digits.slice(0, 4);
+  let out = digits.length === 1 ? digits : digits[0] + '.' + digits.slice(1);
+  return negative ? '-' + out : out;
+}
+
+function sanitize(raw){
+  raw = String(raw).replace(/,/g, '.');
+  const negative = raw.startsWith('-');
+  let body = negative ? raw.slice(1) : raw;
+
+  if(/^[0-9]+$/.test(body)){
+    return formatDigitsOnlyValue(body, negative);
+  }
+
+  let out = '';
+  let dot = false;
+  for(const ch of body){
+    if(/[0-9]/.test(ch)) out += ch;
+    else if(ch === '.' && !dot){ out += ch; dot = true; }
+  }
+
+  if(out.includes('.')){
+    let [i, d=''] = out.split('.');
+    i = (i || '').slice(0, 1);
+    d = d.slice(0, 3);
+    out = i + '.' + d;
+    if(i === '' && d === '') out = '';
+    else if(i === '' && d !== '') out = '.' + d;
+  } else {
+    out = out.slice(0, 1);
+  }
+
+  return negative ? (out ? '-' + out : '-') : out;
+}
+
+function parseInput(){
+  const s = inputText.trim();
+  if(s === '' || s === '-' || s === '.' || s === '-.') return {ok:false, msg:'값을 입력하세요.'};
+  if(!/^-?(?:\d(?:\.\d{1,3})?|\.\d{1,3})$/.test(s)) return {ok:false, msg:'형식: -9.999 ~ 9.999'};
+  const n = Number(s);
+  if(!Number.isFinite(n) || n < -9.999 || n > 9.999) return {ok:false, msg:'입력 범위는 -9.999 ~ 9.999입니다.'};
+  return {ok:true, value: Math.round(n * 1000) / 1000};
+}
+
+function setCellState(id, ready, emphasis){
+  const el = $(id);
+  el.classList.toggle('available', ready && !emphasis);
+  el.classList.toggle('ready', ready && emphasis);
+}
+
+function fitNumber(id, value){
+  const el = $(id);
+  const hasNumber = Number.isFinite(value);
+  // +값과 -값은 같은 폰트 크기를 사용한다.
+  // 단, 10 이상처럼 자리수가 길어지는 값은 부호와 관계없이 동일하게 줄인다.
+  el.classList.toggle('longNumber', hasNumber && Math.abs(value) >= 10);
+}
+
+function render(){
+  const done = stepIndex >= 4;
+  $('cycleLabel').textContent = cycleLabel();
+  $('nextBtn').disabled = !done;
+
+  // 4개 값 입력 완료 후에는 다음 사이클 버튼만 활성화한다.
+  document.querySelectorAll('.keypad button, .deleteTop').forEach(btn => {
+    btn.disabled = done;
+  });
+
+  const display = $('numDisplay');
+  display.textContent = inputText || '입력값';
+  display.classList.toggle('placeholder', inputText === '');
+
+  $('aVal').textContent = fmt(vals.A);
+  $('bVal').textContent = fmt(vals.B);
+  $('cVal').textContent = fmt(vals.C);
+  $('dVal').textContent = fmt(vals.D);
+
+  fitNumber('aVal', vals.A);
+  fitNumber('bVal', vals.B);
+  fitNumber('cVal', vals.C);
+  fitNumber('dVal', vals.D);
+
+  ['A','B','C','D'].forEach((key, idx) => {
+    const box = $('box' + key);
+    box.classList.toggle('active', !done && stepIndex === idx);
+    box.classList.toggle('filled', vals[key] !== null && !(!done && stepIndex === idx));
+  });
+
+  const moveXReady = vals.A !== null;
+  const moveYReady = vals.B !== null;
+  const centerXReady = vals.A !== null && vals.C !== null;
+  const centerYReady = vals.B !== null && vals.D !== null;
+
+  const moveXValue = moveXReady ? vals.A + OFFSET : NaN;
+  const moveYValue = moveYReady ? vals.B + OFFSET : NaN;
+  const centerXValue = centerXReady ? (vals.A + vals.C) / 2 : NaN;
+  const centerYValue = centerYReady ? (vals.B + vals.D) / 2 : NaN;
+
+  $('moveX').textContent = moveXReady ? fmt(moveXValue) : '—';
+  $('moveY').textContent = moveYReady ? fmt(moveYValue) : '—';
+  $('centerX').textContent = centerXReady ? fmt(centerXValue) : '—';
+  $('centerY').textContent = centerYReady ? fmt(centerYValue) : '—';
+
+  fitNumber('moveX', moveXValue);
+  fitNumber('moveY', moveYValue);
+  fitNumber('centerX', centerXValue);
+  fitNumber('centerY', centerYValue);
+
+  const upperStage = stepIndex < 3;
+  const centerStage = stepIndex >= 3;
+
+  setCellState('moveXCell', moveXReady, upperStage);
+  setCellState('moveYCell', moveYReady, upperStage);
+  setCellState('centerXCell', centerXReady, centerStage);
+  setCellState('centerYCell', centerYReady, centerStage);
+}
+
+function submitValue(){
+  if(stepIndex >= 4) return;
+  const parsed = parseInput();
+  if(!parsed.ok){
+    $('errorText').textContent = parsed.msg;
+    return;
+  }
+
+  vals[steps[stepIndex].key] = parsed.value;
+  stepIndex += 1;
+  inputText = '';
+  $('errorText').textContent = '';
+  render();
+}
+
+function resetCycle(){
+  vals = {A:null, B:null, C:null, D:null};
+  stepIndex = 0;
+  inputText = '';
+  $('errorText').textContent = '';
+  render();
+}
+
+function nextCycle(){
+  cycle += 1;
+  resetCycle();
+}
+
+function appendKey(k){
+  if(stepIndex >= 4) return;
+  inputText = sanitize(inputText + k);
+  $('errorText').textContent = '';
+  render();
+}
+
+function toggleSign(){
+  if(stepIndex >= 4) return;
+  inputText = inputText.startsWith('-') ? inputText.slice(1) : '-' + inputText;
+  inputText = sanitize(inputText);
+  $('errorText').textContent = '';
+  render();
+}
+
+function clearInput(){
+  inputText = '';
+  $('errorText').textContent = '';
+  render();
+}
+
+function backspace(){
+  inputText = sanitize(inputText.slice(0, -1));
+  $('errorText').textContent = '';
+  render();
+}
+
+document.addEventListener('keydown', e => {
+  if(stepIndex >= 4){
+    if(e.key === 'Enter') { e.preventDefault(); nextCycle(); }
+    return;
+  }
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); appendKey(e.key); }
+  else if(e.key === '.'){ e.preventDefault(); appendKey('.'); }
+  else if(e.key === '-' || e.key === '_'){ e.preventDefault(); toggleSign(); }
+  else if(e.key === 'Backspace'){ e.preventDefault(); backspace(); }
+  else if(e.key === 'Enter'){ e.preventDefault(); submitValue(); }
+  else if(e.key === 'Escape'){ e.preventDefault(); clearInput(); }
+});
+
+function installKeypadPressFeedback(){
+  document.querySelectorAll('.keypad button').forEach(btn => {
+    const press = () => {
+      if(!btn.disabled) btn.classList.add('pressed');
+    };
+    const release = () => {
+      btn.classList.remove('pressed');
+    };
+
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('blur', release);
+  });
+}
+
+installKeypadPressFeedback();
+
+render();
+</script>
+</body>
+</html>
